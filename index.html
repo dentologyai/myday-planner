@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071320">
+<meta name="description" content="MyDay - Smart Planner: مهام، خطة مذاكرة، تقويم، عادات، ومؤقت تركيز.">
+<title>MyDay - Smart Planner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="app">
+  <div class="side-wrap">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot">M</span>
+        <span>MyDay<small>Smart Planner</small></span>
+      </div>
+      <span class="grow"></span>
+      <button class="icon-btn" id="theme-toggle" aria-label="تبديل الوضع"></button>
+    </header>
+    <main id="view" role="main"></main>
+  </div>
+  <nav class="nav" id="nav" aria-label="التنقل"></nav>
+</div>
+<div id="modal-host"></div>
+<div id="toast-host"></div>
+
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/views/tasks.js"></script>
+<script src="js/views/study.js"></script>
+<script src="js/views/dashboard.js"></script>
+<script src="js/views/settings.js"></script>
+<script src="js/app.js"></script>
+<script>
+  /* theme toggle lives in the top bar and needs the store, so wire it here */
+  (function () {
+    var btn = document.getElementById('theme-toggle');
+    function paint() {
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        (dark ? '<path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>'
+              : '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>') + '</svg>';
+    }
+    btn.addEventListener('click', function () {
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      window.MyDay.Store.settings({ theme: dark ? 'light' : 'dark' });
+      window.MyDay.applyTheme();
+      paint();
+      if (window.MyDay.render) window.MyDay.render();
+    });
+    document.addEventListener('DOMContentLoaded', paint);
+    paint();
+  })();
+</script>
+</body>
+</html>
