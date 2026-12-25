@@ -483,9 +483,16 @@ html[data-theme="light"] .tick { color: rgba(9, 30, 48, .22); }
 .wheel-pad { height: 44px; }
 .wheel-item { height: 44px; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; font-size: 1.15rem; color: var(--muted); font-weight: 600; }
 .wheel-item.sel { color: var(--turq); font-weight: 800; }
-.ampm-col { flex: 0 0 82px; }
+.ampm-col { flex: 0 0 96px; }
 .ampm { display: flex; flex-direction: column; gap: 8px; width: 100%; }
-.ampm-btn { height: 60px; border-radius: 14px; border: 1px solid var(--line); background: var(--navy-700); color: var(--muted); font-weight: 800; }
+.ampm-btn {
+  height: 60px; border-radius: 14px; border: 1px solid var(--line); background: var(--navy-700);
+  color: var(--muted); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: .8rem; padding: 0 4px;
+}
+.ampm-ico { display: inline-flex; }
+.ampm-ico .ico { width: 16px; height: 16px; }
+.ampm-txt { white-space: nowrap; }
 .ampm-btn.on { background: var(--turq-soft); border-color: rgba(47, 212, 196, .5); color: var(--turq); }
 .stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--navy-700); border: 1px solid var(--line-strong); border-radius: 12px; padding: 5px 7px; }
 .step-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card-2); color: var(--turq); display: grid; place-items: center; }

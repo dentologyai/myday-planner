@@ -114,8 +114,14 @@
     var s = sheet({ title: opts.title || 'الوقت' });
     var hw = wheel(hours, h12 - 1);
     var mw = wheel(minutes, minutes.indexOf(U.pad(M)));
-    var amBtn = el('button', { class: 'ampm-btn' + (!pm ? ' on' : ''), text: 'ص' });
-    var pmBtn = el('button', { class: 'ampm-btn' + (pm ? ' on' : ''), text: 'م' });
+    var amBtn = el('button', { class: 'ampm-btn' + (!pm ? ' on' : ''), 'aria-label': 'صباحًا' }, [
+      el('span', { class: 'ampm-ico', html: icon('sun') }),
+      el('span', { class: 'ampm-txt', text: 'صباحًا' })
+    ]);
+    var pmBtn = el('button', { class: 'ampm-btn' + (pm ? ' on' : ''), 'aria-label': 'مساءً' }, [
+      el('span', { class: 'ampm-ico', html: icon('moon') }),
+      el('span', { class: 'ampm-txt', text: 'مساءً' })
+    ]);
     var isPm = pm;
     amBtn.addEventListener('click', function () {
       isPm = false; amBtn.classList.add('on'); pmBtn.classList.remove('on');
