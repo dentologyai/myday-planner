@@ -1,7 +1,7 @@
 /* MyDay - Focus timer (Pomodoro) */
 (function (global) {
   'use strict';
-  var S = global.MyDay.Store, U = global.MyDay.ui;
+  var S = global.MyDay.Store, U = global.MyDay.ui, P = global.MyDay.picker;
   var el = U.el, icon = U.icon;
 
   var ticker = null;
@@ -113,11 +113,20 @@
       '<div class="ring-label"><b id="timer-time">' + U.pad(mm) + ':' + U.pad(ss) + '</b>' +
       '<span class="small muted">' + (t.mode === 'study' ? 'تركيز' : (t.mode === 'long' ? 'راحة طويلة' : 'راحة')) + '</span></div>';
 
-    var subjectSel = el('select', {
-      onchange: function (e) { var tt = timer(); tt.subjectId = e.target.value; saveTimer(); }
-    }, [el('option', { value: '', text: 'بدون مادة' })].concat(subjects.map(function (s) {
-      return el('option', { value: s.id, text: s.name, selected: t.subjectId === s.id });
-    })));
+    var currentSubject = subjects.filter(function (x) { return x.id === t.subjectId; })[0];
+    var subjectBtn = P.fieldButton(currentSubject ? currentSubject.name : '', 'بدون مادة', function () {
+      P.pickList({
+        title: 'الجلسة لمادة', value: t.subjectId || '',
+        options: [{ value: '', label: 'بدون مادة' }].concat(subjects.map(function (x) { return { value: x.id, label: x.name }; })),
+        onPick: function (v) {
+          var tt = timer();
+          tt.subjectId = v;
+          saveTimer();
+          var nm = (subjects.filter(function (x) { return x.id === v; })[0] || {}).name || '';
+          subjectBtn.setValue(nm, nm || 'بدون مادة');
+        }
+      });
+    });
 
     var root = el('div', {}, [
       el('div', { class: 'row between' }, [
@@ -137,7 +146,7 @@
           el('button', { class: t.mode === 'break' ? 'on' : '', text: 'راحة', onclick: function () { switchMode('break'); } }),
           el('button', { class: t.mode === 'long' ? 'on' : '', text: 'راحة طويلة', onclick: function () { switchMode('long'); } })
         ]),
-        el('div', { class: 'field mt' }, [el('label', { text: 'الجلسة لمادة' }), subjectSel])
+        el('div', { class: 'field mt' }, [el('label', { text: 'الجلسة لمادة' }), subjectBtn])
       ]),
       el('div', { class: 'card' }, [
         el('div', { class: 'row between' }, [

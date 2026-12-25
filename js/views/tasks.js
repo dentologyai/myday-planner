@@ -1,14 +1,14 @@
 /* MyDay - Tasks view */
 (function (global) {
   'use strict';
-  var S = global.MyDay.Store, U = global.MyDay.ui;
+  var S = global.MyDay.Store, U = global.MyDay.ui, P = global.MyDay.picker;
   var el = U.el, icon = U.icon;
 
   var filters = {
     q: '',
     priority: 'all',
     category: 'all',
-    date: 'all' /* all | today | week | overdue | custom */
+    date: 'all'
   };
 
   function todayISO() { return global.MyDay.todayISO(); }
@@ -45,8 +45,32 @@
       var start = today, end = addDays(today, 7);
       if (!(t.date && t.date >= start && t.date <= end)) return false;
     }
-    if (filters.date === 'custom' && filters.customDate && t.date !== filters.customDate) return false;
     return true;
+  }
+
+  var PRIORITY_OPTS = [
+    { value: 'all', label: 'كل الأولويات' },
+    { value: 'high', label: 'عالية' },
+    { value: 'medium', label: 'متوسطة' },
+    { value: 'low', label: 'منخفضة' }
+  ];
+
+  var DATE_OPTS = [
+    { value: 'all', label: 'كل التواريخ' },
+    { value: 'today', label: 'النهاردة' },
+    { value: 'week', label: 'الأسبوع ده' },
+    { value: 'overdue', label: 'متأخرة' }
+  ];
+
+  function labelOf(opts, value) {
+    var hit = opts.filter(function (o) { return o.value === value; })[0];
+    return hit ? hit.label : value;
+  }
+
+  function categoryOpts() {
+    return Object.keys(U.CATEGORY).map(function (k) {
+      return { value: k, label: U.CATEGORY[k].label, icon: U.CATEGORY[k].icon };
+    });
   }
 
   function taskRow(t) {
@@ -125,24 +149,75 @@
       var title = el('input', { type: 'text', placeholder: 'اسم المهمة', value: t.title, maxlength: 120 });
       var desc = el('textarea', { placeholder: 'وصف (اختياري)' });
       desc.value = t.description || '';
-      var date = el('input', { type: 'date', value: t.date || '' });
-      var time = el('input', { type: 'time', value: t.time || '' });
-      var priority = el('select', {}, ['high', 'medium', 'low'].map(function (k) {
-        return el('option', { value: k, text: U.PRIORITY[k].label, selected: t.priority === k });
-      }));
-      var category = el('select', {}, Object.keys(U.CATEGORY).map(function (k) {
-        return el('option', { value: k, text: U.CATEGORY[k].label, selected: t.category === k });
-      }));
-      var subject = el('select', {}, [el('option', { value: '', text: 'بدون مادة' })].concat(subjects.map(function (s) {
-        return el('option', { value: s.id, text: s.name, selected: t.subjectId === s.id });
-      })));
-      var repeat = el('select', {}, [
-        el('option', { value: 'none', text: 'مش متكررة', selected: t.repeat === 'none' }),
-        el('option', { value: 'daily', text: 'كل يوم', selected: t.repeat === 'daily' }),
-        el('option', { value: 'weekly', text: 'كل أسبوع', selected: t.repeat === 'weekly' })
-      ]);
+
+      var dateBtn = P.fieldButton(t.date ? U.fmtDateShort(t.date) : '', 'اختار التاريخ', function () {
+        P.pickDate({
+          title: 'تاريخ المهمة', value: t.date, onPick: function (iso) {
+            t.date = iso;
+            dateBtn.setValue(iso ? U.fmtDateShort(iso) : '', iso ? U.fmtDateShort(iso) : 'مفيش تاريخ');
+          }
+        });
+      });
+      if (!t.date) dateBtn.setValue('', 'مفيش تاريخ');
+
+      var timeBtn = P.fieldButton(t.time ? U.fmtTime(t.time) : '', 'اختار الوقت', function () {
+        P.pickTime({
+          title: 'وقت المهمة', value: t.time || '09:00', onPick: function (v) {
+            t.time = v;
+            timeBtn.setValue(U.fmtTime(v), U.fmtTime(v));
+          }
+        });
+      });
+      if (!t.time) timeBtn.setValue('', 'مفيش وقت');
+
+      var priorityBtn = P.fieldButton(U.PRIORITY[t.priority].label, 'الأولوية', function () {
+        P.pickList({
+          title: 'الأولوية', value: t.priority,
+          options: ['high', 'medium', 'low'].map(function (k) { return { value: k, label: U.PRIORITY[k].label }; }),
+          onPick: function (v) { t.priority = v; priorityBtn.setValue(U.PRIORITY[v].label, U.PRIORITY[v].label); }
+        });
+      });
+
+      var categoryBtn = P.fieldButton(U.CATEGORY[t.category].label, 'التصنيف', function () {
+        P.pickList({
+          title: 'التصنيف', value: t.category, options: categoryOpts(),
+          onPick: function (v) { t.category = v; categoryBtn.setValue(U.CATEGORY[v].label, U.CATEGORY[v].label); }
+        });
+      });
+
+      var subjectBtn = P.fieldButton(t.subjectId ? (subjects.filter(function (s) { return s.id === t.subjectId; })[0] || {}).name || '' : '', 'بدون مادة', function () {
+        P.pickList({
+          title: 'المادة', value: t.subjectId || '',
+          options: [{ value: '', label: 'بدون مادة' }].concat(subjects.map(function (s) { return { value: s.id, label: s.name }; })),
+          onPick: function (v) {
+            t.subjectId = v;
+            var nm = (subjects.filter(function (s) { return s.id === v; })[0] || {}).name || '';
+            subjectBtn.setValue(nm, nm || 'بدون مادة');
+          }
+        });
+      });
+
+      var repeatBtn = P.fieldButton(t.repeat === 'daily' ? 'كل يوم' : (t.repeat === 'weekly' ? 'كل أسبوع' : 'مش متكررة'), 'التكرار', function () {
+        P.pickList({
+          title: 'التكرار', value: t.repeat || 'none',
+          options: [
+            { value: 'none', label: 'مش متكررة' },
+            { value: 'daily', label: 'كل يوم' },
+            { value: 'weekly', label: 'كل أسبوع' }
+          ],
+          onPick: function (v) {
+            t.repeat = v;
+            repeatBtn.setValue(v === 'daily' ? 'كل يوم' : (v === 'weekly' ? 'كل أسبوع' : 'مش متكررة'),
+              v === 'daily' ? 'كل يوم' : (v === 'weekly' ? 'كل أسبوع' : 'مش متكررة'));
+          }
+        });
+      });
+
       var remind = el('input', { type: 'checkbox', checked: t.remind !== false });
-      var remindMin = el('input', { type: 'number', min: '0', max: '240', value: t.remindMinutes || S.settings().reminderMinutes });
+      var remindStep = P.stepper({
+        value: t.remindMinutes || S.settings().reminderMinutes,
+        min: 0, max: 240, step: 5
+      });
 
       var save = function () {
         var v = title.value.trim();
@@ -150,14 +225,14 @@
         var payload = {
           title: v,
           description: desc.value.trim(),
-          date: date.value || '',
-          time: time.value || '',
-          priority: priority.value,
-          category: category.value,
-          subjectId: subject.value,
-          repeat: repeat.value,
+          date: t.date || '',
+          time: t.time || '',
+          priority: t.priority,
+          category: t.category,
+          subjectId: t.subjectId || '',
+          repeat: t.repeat,
           remind: remind.checked,
-          remindMinutes: Number(remindMin.value) || 0,
+          remindMinutes: Number(remindStep.getValue()) || 0,
           remindedOn: editing ? (task.remindedOn || '') : ''
         };
         if (editing) S.update('tasks', t.id, payload);
@@ -171,18 +246,18 @@
         el('div', { class: 'field' }, [el('label', { text: 'المهمة' }), title]),
         el('div', { class: 'field' }, [el('label', { text: 'الوصف' }), desc]),
         el('div', { class: 'grid-2' }, [
-          el('div', { class: 'field' }, [el('label', { text: 'التاريخ' }), date]),
-          el('div', { class: 'field' }, [el('label', { text: 'الوقت' }), time])
+          el('div', { class: 'field' }, [el('label', { text: 'التاريخ' }), dateBtn]),
+          el('div', { class: 'field' }, [el('label', { text: 'الوقت' }), timeBtn])
         ]),
         el('div', { class: 'grid-2' }, [
-          el('div', { class: 'field' }, [el('label', { text: 'الأولوية' }), priority]),
-          el('div', { class: 'field' }, [el('label', { text: 'التصنيف' }), category])
+          el('div', { class: 'field' }, [el('label', { text: 'الأولوية' }), priorityBtn]),
+          el('div', { class: 'field' }, [el('label', { text: 'التصنيف' }), categoryBtn])
         ]),
-        el('div', { class: 'field' }, [el('label', { text: 'المادة (اختياري)' }), subject]),
-        el('div', { class: 'field' }, [el('label', { text: 'التكرار' }), repeat]),
+        el('div', { class: 'field' }, [el('label', { text: 'المادة (اختياري)' }), subjectBtn]),
+        el('div', { class: 'field' }, [el('label', { text: 'التكرار' }), repeatBtn]),
         el('div', { class: 'field row between' }, [
           el('label', { class: 'switch', style: 'margin:0' }, [remind, el('span', { text: 'تذكير قبل الميعاد' })]),
-          el('div', { class: 'row gap' }, [remindMin, el('span', { class: 'small muted', text: 'دقيقة' })])
+          el('div', { class: 'row gap' }, [remindStep, el('span', { class: 'small muted', text: 'دقيقة' })])
         ]),
         el('div', { class: 'row gap end mt' }, [
           el('button', { class: 'btn ghost', text: 'إلغاء', onclick: close }),
@@ -194,6 +269,28 @@
 
   function render() {
     var today = todayISO();
+
+    var priorityFilter = P.fieldButton(labelOf(PRIORITY_OPTS, filters.priority), 'كل الأولويات', function () {
+      P.pickList({
+        title: 'فلتر الأولوية', value: filters.priority, options: PRIORITY_OPTS,
+        onPick: function (v) { filters.priority = v; global.MyDay.render(); }
+      });
+    });
+
+    var catOpts = [{ value: 'all', label: 'كل التصنيفات' }].concat(categoryOpts());
+    var categoryFilter = P.fieldButton(labelOf(catOpts, filters.category), 'كل التصنيفات', function () {
+      P.pickList({
+        title: 'فلتر التصنيف', value: filters.category, options: catOpts,
+        onPick: function (v) { filters.category = v; global.MyDay.render(); }
+      });
+    });
+
+    var dateFilter = P.fieldButton(labelOf(DATE_OPTS, filters.date), 'كل التواريخ', function () {
+      P.pickList({
+        title: 'فلتر التاريخ', value: filters.date, options: DATE_OPTS,
+        onPick: function (v) { filters.date = v; global.MyDay.render(); }
+      });
+    });
 
     var root = el('div', {}, [
       el('div', { class: 'row between' }, [
@@ -208,23 +305,9 @@
         })
       ]),
       el('div', { class: 'filters' }, [
-        el('select', { onchange: function (e) { filters.priority = e.target.value; refreshList(); } }, [
-          el('option', { value: 'all', text: 'كل الأولويات', selected: filters.priority === 'all' }),
-          el('option', { value: 'high', text: 'عالية', selected: filters.priority === 'high' }),
-          el('option', { value: 'medium', text: 'متوسطة', selected: filters.priority === 'medium' }),
-          el('option', { value: 'low', text: 'منخفضة', selected: filters.priority === 'low' })
-        ]),
-        el('select', { onchange: function (e) { filters.category = e.target.value; refreshList(); } }, [
-          el('option', { value: 'all', text: 'كل التصنيفات', selected: filters.category === 'all' })
-        ].concat(Object.keys(U.CATEGORY).map(function (k) {
-          return el('option', { value: k, text: U.CATEGORY[k].label, selected: filters.category === k });
-        }))),
-        el('select', { onchange: function (e) { filters.date = e.target.value; refreshList(); } }, [
-          el('option', { value: 'all', text: 'كل التواريخ', selected: filters.date === 'all' }),
-          el('option', { value: 'today', text: 'النهاردة', selected: filters.date === 'today' }),
-          el('option', { value: 'week', text: 'الأسبوع ده', selected: filters.date === 'week' }),
-          el('option', { value: 'overdue', text: 'متأخرة', selected: filters.date === 'overdue' })
-        ]),
+        priorityFilter,
+        categoryFilter,
+        dateFilter,
         el('button', {
           class: 'btn ghost small', onclick: function () {
             filters = { q: '', priority: 'all', category: 'all', date: 'all' };

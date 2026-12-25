@@ -1,12 +1,16 @@
 /* MyDay - Habits view */
 (function (global) {
   'use strict';
-  var S = global.MyDay.Store, U = global.MyDay.ui;
+  var S = global.MyDay.Store, U = global.MyDay.ui, P = global.MyDay.picker;
   var el = U.el, icon = U.icon;
 
   var WEEK = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
   var WEEK_SHORT = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
   var ICONS = ['book', 'read', 'desk', 'run', 'water', 'sleep', 'fire', 'note', 'target', 'study'];
+  var ICON_LABEL = {
+    book: 'مذاكرة', read: 'قراءة', desk: 'مكتب', run: 'رياضة', water: 'مياه',
+    sleep: 'نوم', fire: 'طاقة', note: 'ملاحظات', target: 'هدف', study: 'محاضرة'
+  };
 
   function shift(iso, n) {
     var d = U.parseISODate(iso) || new Date();
@@ -43,9 +47,14 @@
     var h = habit || { name: '', icon: 'book', days: [0, 1, 2, 3, 4, 5, 6] };
     U.modal(editing ? 'تعديل عادة' : 'عادة جديدة', function (close) {
       var name = el('input', { type: 'text', placeholder: 'اسم العادة', value: h.name });
-      var ic = el('select', {}, ICONS.map(function (k) {
-        return el('option', { value: k, text: k, selected: h.icon === k });
-      }));
+      var iconValue = h.icon || 'book';
+      var iconBtn = P.fieldButton(ICON_LABEL[iconValue] || iconValue, 'الشكل', function () {
+        P.pickList({
+          title: 'شكل العادة', value: iconValue,
+          options: ICONS.map(function (k) { return { value: k, label: ICON_LABEL[k] || k, icon: k }; }),
+          onPick: function (v) { iconValue = v; iconBtn.setValue(ICON_LABEL[v] || v, ICON_LABEL[v] || v); }
+        });
+      });
       var days = (h.days || []).slice();
       var dayChips = el('div', { class: 'parts' });
       function paintDays() {
@@ -66,7 +75,7 @@
       return el('div', {}, [
         el('div', { class: 'field' }, [el('label', { text: 'العادة' }), name]),
         el('div', { class: 'field' }, [el('label', { text: 'أيام الأسبوع' }), dayChips]),
-        el('div', { class: 'field' }, [el('label', { text: 'شكل العادة' }), ic]),
+        el('div', { class: 'field' }, [el('label', { text: 'شكل العادة' }), iconBtn]),
         el('div', { class: 'row gap end mt' }, [
           editing ? el('button', {
             class: 'btn danger', text: 'احذف', onclick: function () {
@@ -82,8 +91,8 @@
             class: 'btn primary', text: editing ? 'حفظ' : 'أضف', onclick: function () {
               var v = name.value.trim();
               if (!v) { U.toast('اكتب اسم العادة', 'err'); return; }
-              if (editing) S.update('habits', h.id, { name: v, icon: ic.value, days: days.slice() });
-              else S.add('habits', { name: v, icon: ic.value, days: days.slice(), log: {} });
+              if (editing) S.update('habits', h.id, { name: v, icon: iconValue, days: days.slice() });
+              else S.add('habits', { name: v, icon: iconValue, days: days.slice(), log: {} });
               close(); U.toast(editing ? 'اتحفظت' : 'اتضافت', 'ok'); global.MyDay.render();
             }
           })

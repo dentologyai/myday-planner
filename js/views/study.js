@@ -1,10 +1,11 @@
 /* MyDay - Study planner view (dental subjects -> lectures -> parts) */
 (function (global) {
   'use strict';
-  var S = global.MyDay.Store, U = global.MyDay.ui;
+  var S = global.MyDay.Store, U = global.MyDay.ui, P = global.MyDay.picker;
   var el = U.el, icon = U.icon;
 
   var openSubjects = {}; /* subjectId -> bool */
+  var COLORS = ['#2fd4c4', '#7aa2ff', '#ffb86b', '#c792ea', '#4ade80', '#ff6b81', '#f0abfc', '#93a7bb'];
 
   function lecturesOf(subjectId) {
     return S.list('topics').filter(function (t) { return t.subjectId === subjectId; });
@@ -17,26 +18,51 @@
     return { done: done, total: ls.length, pct: Math.round((done / ls.length) * 100) };
   }
 
+  function colorRow(current, onPick) {
+    var row = el('div', { class: 'color-row' });
+    COLORS.forEach(function (c) {
+      var b = el('button', {
+        class: 'swatch' + (c === current ? ' on' : ''),
+        style: 'background:' + c,
+        'aria-label': c,
+        onclick: function () {
+          Array.prototype.forEach.call(row.querySelectorAll('.swatch'), function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+          onPick(c);
+        }
+      });
+      row.appendChild(b);
+    });
+    return row;
+  }
+
   function addSubject() {
     U.modal('مادة جديدة', function (close) {
       var name = el('input', { type: 'text', placeholder: 'اسم المادة بالإنجليزي (مثال: Pathology)' });
       var nameAr = el('input', { type: 'text', placeholder: 'الاسم بالعربي (اختياري)' });
-      var exam = el('input', { type: 'date' });
-      var color = el('input', { type: 'color', value: '#2fd4c4', style: 'height:42px;padding:4px' });
+      var examISO = '';
+      var examBtn = P.fieldButton('', 'مفيش تاريخ امتحان', function () {
+        P.pickDate({
+          title: 'تاريخ الامتحان', value: examISO, onPick: function (iso) {
+            examISO = iso;
+            examBtn.setValue(iso ? U.fmtDate(iso) : '', iso ? U.fmtDate(iso) : 'مفيش تاريخ امتحان');
+          }
+        });
+      });
+      var color = '#2fd4c4';
+
       return el('div', {}, [
         el('div', { class: 'field' }, [el('label', { text: 'اسم المادة' }), name]),
         el('div', { class: 'field' }, [el('label', { text: 'بالعربي' }), nameAr]),
-        el('div', { class: 'grid-2' }, [
-          el('div', { class: 'field' }, [el('label', { text: 'تاريخ الامتحان' }), exam]),
-          el('div', { class: 'field' }, [el('label', { text: 'اللون' }), color])
-        ]),
+        el('div', { class: 'field' }, [el('label', { text: 'تاريخ الامتحان' }), examBtn]),
+        el('div', { class: 'field' }, [el('label', { text: 'اللون' }), colorRow(color, function (c) { color = c; })]),
         el('div', { class: 'row gap end mt' }, [
           el('button', { class: 'btn ghost', text: 'إلغاء', onclick: close }),
           el('button', {
             class: 'btn primary', text: 'أضف', onclick: function () {
               var v = name.value.trim();
               if (!v) { U.toast('اكتب اسم المادة', 'err'); return; }
-              S.add('subjects', { name: v, nameAr: nameAr.value.trim(), examDate: exam.value || '', color: color.value });
+              S.add('subjects', { name: v, nameAr: nameAr.value.trim(), examDate: examISO, color: color });
               close(); U.toast('اتضافت', 'ok'); global.MyDay.render();
             }
           })
@@ -49,15 +75,22 @@
     U.modal('تعديل مادة', function (close) {
       var name = el('input', { type: 'text', value: sub.name });
       var nameAr = el('input', { type: 'text', value: sub.nameAr || '' });
-      var exam = el('input', { type: 'date', value: sub.examDate || '' });
-      var color = el('input', { type: 'color', value: sub.color || '#2fd4c4', style: 'height:42px;padding:4px' });
+      var examISO = sub.examDate || '';
+      var examBtn = P.fieldButton(examISO ? U.fmtDateShort(examISO) : '', 'مفيش تاريخ امتحان', function () {
+        P.pickDate({
+          title: 'تاريخ الامتحان', value: examISO, onPick: function (iso) {
+            examISO = iso;
+            examBtn.setValue(iso ? U.fmtDate(iso) : '', iso ? U.fmtDate(iso) : 'مفيش تاريخ امتحان');
+          }
+        });
+      });
+      var color = sub.color || '#2fd4c4';
+
       return el('div', {}, [
         el('div', { class: 'field' }, [el('label', { text: 'اسم المادة' }), name]),
         el('div', { class: 'field' }, [el('label', { text: 'بالعربي' }), nameAr]),
-        el('div', { class: 'grid-2' }, [
-          el('div', { class: 'field' }, [el('label', { text: 'تاريخ الامتحان' }), exam]),
-          el('div', { class: 'field' }, [el('label', { text: 'اللون' }), color])
-        ]),
+        el('div', { class: 'field' }, [el('label', { text: 'تاريخ الامتحان' }), examBtn]),
+        el('div', { class: 'field' }, [el('label', { text: 'اللون' }), colorRow(color, function (c) { color = c; })]),
         el('div', { class: 'row gap end mt' }, [
           el('button', {
             class: 'btn danger', text: 'احذف المادة', onclick: function () {
@@ -76,8 +109,8 @@
               S.update('subjects', sub.id, {
                 name: name.value.trim() || sub.name,
                 nameAr: nameAr.value.trim(),
-                examDate: exam.value || '',
-                color: color.value
+                examDate: examISO,
+                color: color
               });
               close(); U.toast('اتحفظت', 'ok'); global.MyDay.render();
             }
@@ -92,11 +125,24 @@
     var l = lecture || { title: '', number: lecturesOf(sub.id).length + 1, date: '', status: 'not', notes: '', parts: [] };
     U.modal(editing ? 'تعديل محاضرة' : 'محاضرة جديدة', function (close) {
       var title = el('input', { type: 'text', placeholder: 'اسم المحاضرة أو الشابتر', value: l.title });
-      var num = el('input', { type: 'number', min: '1', value: l.number || 1 });
-      var date = el('input', { type: 'date', value: l.date || '' });
-      var status = el('select', {}, Object.keys(U.STATUS).map(function (k) {
-        return el('option', { value: k, text: U.STATUS[k].label, selected: l.status === k });
-      }));
+      var numStep = P.stepper({ value: l.number || 1, min: 1, max: 99, step: 1 });
+      var dateISO = l.date || '';
+      var dateBtn = P.fieldButton(dateISO ? U.fmtDateShort(dateISO) : '', 'مفيش تاريخ', function () {
+        P.pickDate({
+          title: 'تاريخ المذاكرة', value: dateISO, onPick: function (iso) {
+            dateISO = iso;
+            dateBtn.setValue(iso ? U.fmtDateShort(iso) : '', iso ? U.fmtDateShort(iso) : 'مفيش تاريخ');
+          }
+        });
+      });
+      var status = l.status || 'not';
+      var statusBtn = P.fieldButton(U.STATUS[status].label, 'الحالة', function () {
+        P.pickList({
+          title: 'حالة المحاضرة', value: status,
+          options: Object.keys(U.STATUS).map(function (k) { return { value: k, label: U.STATUS[k].label }; }),
+          onPick: function (v) { status = v; statusBtn.setValue(U.STATUS[v].label, U.STATUS[v].label); }
+        });
+      });
       var notes = el('textarea', { placeholder: 'ملاحظات المحاضرة' });
       notes.value = l.notes || '';
       var partsBox = el('div', { class: 'parts' });
@@ -128,11 +174,11 @@
       return el('div', {}, [
         el('div', { class: 'grid-2' }, [
           el('div', { class: 'field' }, [el('label', { text: 'المحاضرة' }), title]),
-          el('div', { class: 'field' }, [el('label', { text: 'رقمها' }), num])
+          el('div', { class: 'field' }, [el('label', { text: 'رقمها' }), numStep])
         ]),
         el('div', { class: 'grid-2' }, [
-          el('div', { class: 'field' }, [el('label', { text: 'تاريخ المذاكرة' }), date]),
-          el('div', { class: 'field' }, [el('label', { text: 'الحالة' }), status])
+          el('div', { class: 'field' }, [el('label', { text: 'تاريخ المذاكرة' }), dateBtn]),
+          el('div', { class: 'field' }, [el('label', { text: 'الحالة' }), statusBtn])
         ]),
         el('div', { class: 'field' }, [
           el('label', { text: 'تقسيم المحاضرة لأجزاء' }),
@@ -147,8 +193,8 @@
               var v = title.value.trim();
               if (!v) { U.toast('اكتب اسم المحاضرة', 'err'); return; }
               var payload = {
-                subjectId: sub.id, title: v, number: Number(num.value) || 1,
-                date: date.value || '', status: status.value, notes: notes.value.trim(), parts: parts
+                subjectId: sub.id, title: v, number: Number(numStep.getValue()) || 1,
+                date: dateISO, status: status, notes: notes.value.trim(), parts: parts
               };
               if (editing) S.update('topics', l.id, payload);
               else S.add('topics', payload);

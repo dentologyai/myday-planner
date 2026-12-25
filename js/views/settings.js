@@ -1,7 +1,7 @@
 /* MyDay - Settings */
 (function (global) {
   'use strict';
-  var S = global.MyDay.Store, U = global.MyDay.ui;
+  var S = global.MyDay.Store, U = global.MyDay.ui, P = global.MyDay.picker;
   var el = U.el, icon = U.icon;
 
   function downloadBackup() {
@@ -61,28 +61,25 @@
       el('button', { class: s.theme === 'light' ? 'on' : '', text: 'نهاري', onclick: function () { S.settings({ theme: 'light' }); global.MyDay.applyTheme(); global.MyDay.render(); } })
     ]);
 
-    var remindInput = el('input', { type: 'number', min: '0', max: '240', value: s.reminderMinutes });
-    remindInput.addEventListener('change', function () {
-      S.settings({ reminderMinutes: Math.max(0, Number(remindInput.value) || 0) });
-      U.toast('اتحفظ', 'ok');
+    var remindStep = P.stepper({
+      value: s.reminderMinutes, min: 0, max: 240, step: 5,
+      onChange: function (v) { S.settings({ reminderMinutes: v }); }
     });
 
-    var pomStudy = el('input', { type: 'number', min: '5', max: '90', value: s.pomodoro.study });
-    var pomBreak = el('input', { type: 'number', min: '1', max: '30', value: s.pomodoro.break });
-    var pomLong = el('input', { type: 'number', min: '5', max: '60', value: s.pomodoro.longBreak });
-    var pomRounds = el('input', { type: 'number', min: '2', max: '8', value: s.pomodoro.rounds });
     function savePomodoro() {
       S.settings({
         pomodoro: {
-          study: Math.max(5, Number(pomStudy.value) || 25),
-          break: Math.max(1, Number(pomBreak.value) || 5),
-          longBreak: Math.max(5, Number(pomLong.value) || 15),
-          rounds: Math.max(2, Number(pomRounds.value) || 4)
+          study: pomStudy.getValue(),
+          break: pomBreak.getValue(),
+          longBreak: pomLong.getValue(),
+          rounds: pomRounds.getValue()
         }
       });
-      U.toast('اتحفظ', 'ok');
     }
-    [pomStudy, pomBreak, pomLong, pomRounds].forEach(function (i) { i.addEventListener('change', savePomodoro); });
+    var pomStudy = P.stepper({ value: s.pomodoro.study, min: 5, max: 90, step: 5, onChange: savePomodoro });
+    var pomBreak = P.stepper({ value: s.pomodoro.break, min: 1, max: 30, step: 1, onChange: savePomodoro });
+    var pomLong = P.stepper({ value: s.pomodoro.longBreak, min: 5, max: 60, step: 5, onChange: savePomodoro });
+    var pomRounds = P.stepper({ value: s.pomodoro.rounds, min: 2, max: 8, step: 1, onChange: savePomodoro });
 
     var notifyBtn = el('button', {
       class: 'btn small', onclick: function () {
@@ -101,7 +98,7 @@
         el('h2', {}, [el('span', { html: icon('settings') }), el('span', { text: ' البيانات' })]),
         el('div', { class: 'field' }, [el('label', { text: 'اسمك (يظهر في الترحيب)' }), nameInput]),
         el('div', { class: 'field' }, [el('label', { text: 'الوضع' }), themeSeg]),
-        el('div', { class: 'field' }, [el('label', { text: 'التذكير الافتراضي قبل المهمة (دقيقة)' }), remindInput]),
+        el('div', { class: 'field' }, [el('label', { text: 'التذكير الافتراضي قبل المهمة (دقيقة)' }), remindStep]),
         el('div', { class: 'field' }, [el('label', { text: 'الإشعارات' }), notifyBtn])
       ]),
       el('div', { class: 'card' }, [
