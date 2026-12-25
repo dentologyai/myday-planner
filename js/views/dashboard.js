@@ -81,7 +81,7 @@
       el('div', { class: 'date-line', text: U.AR_DAYS[now.getDay()] + ' · ' + now.getDate() + ' ' + U.AR_MONTHS[now.getMonth()] + ' ' + now.getFullYear() }),
       el('h1', { text: greeting() + (name ? ' يا ' + name : '') }),
       !name ? el('button', {
-        class: 'btn ghost small mt-s', text: 'اكتب اسمك عشان السلام يبقى باسمك',
+        class: 'btn ghost small mt-s', text: 'اكتب اسمك عشان الترحيب يبقى باسمك',
         onclick: function () { global.MyDay.go('settings'); }
       }) : null,
       el('p', { class: 'muted small', style: 'margin:6px 0 0' , text: dueToday.length ? (dueToday.length === 1 ? 'عندك مهمة واحدة النهاردة' : 'عندك ' + dueToday.length + ' مهام النهاردة') : 'مفيش مهام مستحقة النهاردة' }),
