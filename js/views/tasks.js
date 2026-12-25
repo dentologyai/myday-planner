@@ -111,13 +111,14 @@
     });
   }
 
-  function openTaskForm(task) {
+  function openTaskForm(task, prefill) {
     var editing = !!task;
     var t = task || {
       title: '', description: '', date: todayISO(), time: '',
       priority: 'medium', category: 'study', repeat: 'none',
       remind: true, remindMinutes: S.settings().reminderMinutes, subjectId: ''
     };
+    if (prefill && prefill.date) t.date = prefill.date;
     var subjects = S.list('subjects');
 
     U.modal(editing ? 'تعديل مهمة' : 'مهمة جديدة', function (close) {

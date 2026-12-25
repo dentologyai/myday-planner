@@ -5,12 +5,12 @@
   var el = U.el, icon = U.icon;
 
   var TABS = [
-    { key: 'dashboard', label: 'الرئيسية', icon: 'dashboard' },
-    { key: 'tasks', label: 'المهام', icon: 'tasks' },
-    { key: 'study', label: 'المذاكرة', icon: 'study' },
+    { key: 'dashboard', label: 'الرئيسية', icon: 'dashboard', primary: true },
+    { key: 'tasks', label: 'المهام', icon: 'tasks', primary: true },
+    { key: 'study', label: 'المذاكرة', icon: 'study', primary: true },
     { key: 'calendar', label: 'التقويم', icon: 'calendar' },
     { key: 'habits', label: 'العادات', icon: 'habits' },
-    { key: 'focus', label: 'التركيز', icon: 'focus' },
+    { key: 'focus', label: 'التركيز', icon: 'focus', primary: true },
     { key: 'stats', label: 'الإحصائيات', icon: 'stats' },
     { key: 'settings', label: 'الإعدادات', icon: 'settings' }
   ];
@@ -25,11 +25,34 @@
     if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f7fb' : '#071320');
   }
 
+  function isWide() {
+    return global.matchMedia && global.matchMedia('(min-width: 900px)').matches;
+  }
+
+  function moreSheet() {
+    var rest = TABS.filter(function (t) { return !t.primary && global.MyDay.views[t.key]; });
+    U.modal('المزيد', function (close) {
+      return el('div', { class: 'more-list' }, rest.map(function (t) {
+        return el('button', {
+          class: 'more-item' + (current === t.key ? ' active' : ''),
+          onclick: function () { close(); go(t.key); }
+        }, [
+          el('span', { class: 'more-ico', html: icon(t.icon) }),
+          el('span', { text: t.label }),
+          el('span', { class: 'grow' }),
+          el('span', { html: icon('chevron') })
+        ]);
+      }));
+    });
+  }
+
   function renderNav() {
     var nav = document.getElementById('nav');
     U.clear(nav);
+    var wide = isWide();
     TABS.forEach(function (t) {
       if (!global.MyDay.views[t.key]) return; /* a tab only shows once its view exists */
+      if (!wide && !t.primary) return;
       nav.appendChild(el('button', {
         class: current === t.key ? 'active' : '',
         onclick: function () { go(t.key); },
@@ -39,6 +62,20 @@
         el('span', { text: t.label })
       ]));
     });
+    if (!wide) {
+      var hidden = TABS.filter(function (t) { return !t.primary && global.MyDay.views[t.key]; });
+      if (hidden.length) {
+        var inMore = hidden.some(function (t) { return t.key === current; });
+        nav.appendChild(el('button', {
+          class: inMore ? 'active' : '',
+          onclick: moreSheet,
+          'aria-label': 'المزيد'
+        }, [
+          el('span', { html: icon('stats') }),
+          el('span', { text: 'المزيد' })
+        ]));
+      }
+    }
   }
 
   function render() {

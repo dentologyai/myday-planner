@@ -380,3 +380,63 @@ html[data-theme="light"] .tick { color: rgba(9, 30, 48, .22); }
 .search-box input { padding-inline-start: 38px; }
 
 .overdue-head { color: var(--red); }
+
+/* ---------- calendar ---------- */
+.cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-head { text-align: center; font-size: .66rem; color: var(--muted); font-weight: 700; padding: 4px 0; }
+.cal-cell {
+  aspect-ratio: 1 / 1; border: 1px solid transparent; background: var(--navy-700);
+  border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: var(--text); font-size: .8rem; padding: 2px;
+}
+.cal-cell.empty { background: transparent; }
+.cal-cell.today { border-color: var(--turq); color: var(--turq); font-weight: 800; }
+.cal-cell.sel { background: var(--turq-soft); border-color: rgba(47, 212, 196, .5); }
+.cal-day { line-height: 1; }
+.cal-dots { display: flex; gap: 3px; height: 5px; }
+.cal-cell .dot-task, .cal-cell .dot-lec { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+.dot-task { background: var(--amber); }
+.dot-lec { background: var(--blue); }
+.legend { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+.legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-inline-end: 5px; }
+
+/* ---------- habits ---------- */
+.habit-ico { width: 34px; height: 34px; border-radius: 11px; background: var(--turq-soft); color: var(--turq); display: grid; place-items: center; flex: 0 0 34px; }
+.habit-ico .ico { width: 18px; height: 18px; }
+.week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.wd {
+  border: 1px solid var(--line-strong); background: transparent; border-radius: 10px;
+  padding: 5px 0; display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--muted);
+}
+.wd .wd-l { font-size: .6rem; }
+.wd .wd-n { font-size: .78rem; font-weight: 700; }
+.wd.on { background: var(--turq-soft); border-color: rgba(47, 212, 196, .45); color: var(--turq); }
+.wd.today { border-color: var(--turq); }
+
+/* ---------- focus timer ---------- */
+.ring { position: relative; width: 210px; height: 210px; margin: 4px auto 14px; }
+.ring-svg { width: 100%; height: 100%; display: block; }
+.ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.ring-label b { font-size: 2.1rem; font-weight: 800; letter-spacing: -1px; direction: ltr; }
+
+/* ---------- stats ---------- */
+.chart { display: flex; align-items: flex-end; gap: 6px; height: 140px; margin-top: 12px; }
+.chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.chart-val { font-size: .6rem; color: var(--muted); height: 12px; }
+.chart-track { flex: 1; width: 100%; display: flex; align-items: flex-end; background: var(--navy-700); border-radius: 8px; overflow: hidden; }
+.chart-fill { width: 100%; border-radius: 8px; transition: height .3s ease; }
+.chart-lbl { font-size: .6rem; color: var(--muted); }
+.stat-row { margin-top: 10px; }
+
+/* ---------- more sheet ---------- */
+.more-list { display: flex; flex-direction: column; gap: 6px; }
+.more-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 13px 12px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--navy-700); color: var(--text); font-weight: 600; text-align: start;
+}
+.more-item.active { border-color: rgba(47, 212, 196, .45); background: var(--turq-soft); color: var(--turq); }
+.more-ico { display: inline-flex; color: var(--turq); }
+.more-item .ico { width: 19px; height: 19px; }
+.more-item > .ico { color: var(--muted); }
